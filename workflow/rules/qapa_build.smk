@@ -20,7 +20,8 @@ rule qapa_build_standard:
         stderr = os.path.join(config["out_dir"], "logs", "qapa_build", "qapa_build_standard.stderr.log"),
     
     container:
-        "docker://sambrycesmith/qapa_fork:231dd0c"
+        "docker://ghcr.io/sambryce-smith/qapa:latest"
+#        "docker://sambrycesmith/qapa_fork:231dd0c"
 
     shell:
         """
@@ -57,7 +58,8 @@ rule qapa_build_custom:
         stderr = os.path.join(config["out_dir"], "logs", "qapa_build", "qapa_build_custom.stderr.log"),
     
     container:
-        "docker://sambrycesmith/qapa_fork:231dd0c"
+        "docker://ghcr.io/sambryce-smith/qapa:latest"
+#        "docker://sambrycesmith/qapa_fork:231dd0c"
 
     shell:
         """

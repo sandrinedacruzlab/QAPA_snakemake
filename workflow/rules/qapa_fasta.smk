@@ -26,7 +26,7 @@ rule qapa_fasta_decoy:
         genome_fa = config["genome_fasta"]
 
     output:
-        utr_fa = os.path.join(config["out_dir"], "qapa_fasta", "utr_sequences.fa"),
+        utr_fa = os.path.join(config["out_dir"], "qapa_fasta", "utr_sequences.decoys.fa"),
         decoys = os.path.join(config["out_dir"], "qapa_fasta", "decoys.txt")
 
     log:
@@ -34,7 +34,8 @@ rule qapa_fasta_decoy:
         stderr = os.path.join(config["out_dir"], "logs", "qapa_fasta", "qapa_fasta_decoy.stderr.log"),
     
     container:
-        "docker://sambrycesmith/qapa_fork:231dd0c"
+        "docker://ghcr.io/sambryce-smith/qapa:latest"
+#        "docker://sambrycesmith/qapa_fork:231dd0c"
 
     shell:
         """
@@ -60,7 +61,8 @@ rule qapa_fasta:
         stderr = os.path.join(config["out_dir"], "logs", "qapa_fasta", "qapa_fasta_decoy.stderr.log"),
     
     container:
-        "docker://sambrycesmith/qapa_fork:231dd0c"
+        "docker://ghcr.io/sambryce-smith/qapa:latest"
+#        "docker://sambrycesmith/qapa_fork:231dd0c"
 
     shell:
         """

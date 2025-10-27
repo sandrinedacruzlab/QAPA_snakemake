@@ -68,8 +68,8 @@ rule finish:
 #-------------------------------------------------------------------------------
 # How did it go?
 #-------------------------------------------------------------------------------
-onsuccess:
-    print("Workflow finished, no error")
+#onsuccess:
+#    print("Workflow finished, no error")
 
-onerror:
-    print("An error occurred, check log at %s." % {log})
+#onerror:
+#    print("An error occurred, check log at %s." % {log})

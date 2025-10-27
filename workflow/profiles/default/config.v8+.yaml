@@ -1,0 +1,39 @@
+default-resources:
+    clusters: 'wice'
+    slurm_account: 'lp_big_wice_cpu'
+    slurm_partition: 'dedicated_big_bigmem'
+    mem_mb: 6000
+    threads: 1
+    runtime: 30
+
+set-resources:
+    qapa_fasta_decoy:
+        mem_mb: 14000
+        runtime: 120
+    qapa_fasta:
+        mem_mb: 14000
+        runtime: 120
+    qapa_build:
+        mem_mb: 14000
+        runtime: 120
+    qapa_build_custom:
+        mem_mb: 14000
+        runtime: 120
+    salmon_index:
+        mem_mb: 30000
+        runtime: 480
+    salmon_quant_pe:
+        mem_mb: 23000
+        runtime: 240
+    salmon_quant_se:
+        mem_mb: 23000
+        runtime: 240
+    dexseq_apa:
+        mem_mb: 14000
+        runtime: 180
+
+set-threads:
+    salmon_index: 8
+    salmon_quant_pe: 8
+    salmon_quant_se: 8
+    dexseq_apa: 4
