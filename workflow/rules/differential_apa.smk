@@ -132,7 +132,9 @@ rule dexseq_apa:
         stderr = os.path.join(config["out_dir"], "logs", "differential_apa", "dexseq_apa.{contrast}.stderr.log")
 
     threads:
-        config["dexseq_threads"]
+        1
+#        config["dexseq_threads"]
+
     
     container:
         "docker://sambrycesmith/qapa_snakemake_r_dexseq:334b834"
@@ -159,7 +161,7 @@ rule dexseq_apa:
 
 rule process_dexseq_tbl:
     input:
-        dexseq_tbl = rules.dexseq_apa.output,
+        dexseq_tbl = rules.dexseq_apa.output.results,
         tx2apa = rules.get_tx2id_tbls.output.tx2apa if config["tx2apa"] == "" else config["tx2apa"],
         qapa_quant = rules.qapa_quant_combined.output
 
