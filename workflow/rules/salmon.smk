@@ -15,15 +15,18 @@ rule salmon_index:
 
     output:
         seq = os.path.join(config["out_dir"], "salmon", "index", "seq.bin"),
-        pos = os.path.join(config["out_dir"], "salmon", "index", "pos.bin")
+        pos = os.path.join(config["out_dir"], "salmon", "index", "pos.bin"),
+        dir = directory(os.path.join(config["out_dir"], "salmon", "index"))
 
     params:
         k = config["salmon_kmer_size"],
-        outdir = os.path.join(config["out_dir"], "salmon", "index", ""),
+        outdir = subpath(output.seq, parent=True),
+#outdir = os.path.join(config["out_dir"], "salmon", "index", ""),
         decoys = lambda wildcards, input: " ".join(["--decoys", input.decoys]) if config["add_genome_decoys"] else ""
 
     threads:
-        config["salmon_index_threads"]
+        1
+#        config["salmon_index_threads"]
 
     container:
         "docker://quay.io/biocontainers/salmon:1.4.0--hf69c8f4_0"
@@ -49,24 +52,27 @@ rule salmon_index:
         2> {log.stderr}
         """
 
-
 rule salmon_quant_pe:
     input:
         fast1 = lambda wildcards: samples.loc[wildcards.sample, "fastq1"],
         fast2 = lambda wildcards: samples.loc[wildcards.sample, "fastq2"],
-        index = os.path.join(config["salmon_index_dir"], "seq.bin") if config["use_precomputed_salmon_index"] else rules.salmon_index.output.seq
+        index_dir = os.path.join(config["salmon_index_dir"]) if config["use_precomputed_salmon_index"] else rules.salmon_index.output.dir
 
     output:
-        os.path.join(config["out_dir"], "salmon", "quant", "pe", "{sample}", "quant.sf")
+        sf = os.path.join(config["out_dir"], "salmon", "quant", "pe", "{sample}", "quant.sf"),
+        dir = directory(os.path.join(config["out_dir"], "salmon", "quant", "pe", "{sample}"))
 
     params:
-        index_dir = config["salmon_index_dir"] if config["use_precomputed_salmon_index"] else rules.salmon_index.params.outdir,
-        output_dir = os.path.join(config["out_dir"], "salmon", "quant", "pe", "{sample}"),
+        index_dir = subpath(input.index_dir),
+#config["salmon_index_dir"] if config["use_precomputed_salmon_index"] else rules.salmon_index.params.outdir,
+        output_dir = subpath(output.sf, parent=True),
+#        output_dir = os.path.join(config["out_dir"], "salmon", "quant", "pe", "{sample}"),
         salmon_extra_parameters = " ".join(config["salmon_extra_parameters"]),
         libtype = "A"
 
     threads:
-        config["salmon_quant_threads"]
+         1
+#        config["salmon_quant_threads"]
 
     container:
         "docker://quay.io/biocontainers/salmon:1.4.0--hf69c8f4_0"
@@ -99,14 +105,16 @@ rule salmon_quant_pe:
 rule salmon_quant_se:
     input:
         fast1 = lambda wildcards: samples.loc[wildcards.sample, "fastq1"],
-        index = os.path.join(config["salmon_index_dir"], "seq.bin") if config["use_precomputed_salmon_index"] else rules.salmon_index.output.seq
+        index = config["salmon_index_dir"] if config["use_precomputed_salmon_index"] else rules.salmon_index.output.dir
 
     output:
-        os.path.join(config["out_dir"], "salmon", "quant", "se", "{sample}", "quant.sf")
-
+        sf = os.path.join(config["out_dir"], "salmon", "quant", "se", "{sample}", "quant.sf"),
+        dir = directory(os.path.join(config["out_dir"], "salmon", "quant", "se", "{sample}"))
     params:
-        index_dir = config["salmon_index_dir"] if config["use_precomputed_salmon_index"] else rules.salmon_index.params.outdir,
-        output_dir = os.path.join(config["out_dir"], "salmon", "quant", "se", "{sample}"),
+        index_dir = subpath(input.index),
+#        index_dir = config["salmon_index_dir"] if config["use_precomputed_salmon_index"] else rules.salmon_index.params.outdir,
+        output_dir = subpath(output.sf, parent=True),
+#        output_dir = os.path.join(config["out_dir"], "salmon", "quant", "se", "{sample}"),
         salmon_extra_parameters = " ".join(config["salmon_extra_parameters"]),
         libtype = "A"
 
@@ -122,7 +130,8 @@ rule salmon_quant_se:
                     "salmon_quant_se.{sample}.stderr.log")
 
     threads:
-        config["salmon_quant_threads"]
+        1
+#       config["salmon_quant_threads"]
 
     shell:
         """

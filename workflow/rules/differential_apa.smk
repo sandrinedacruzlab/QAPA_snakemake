@@ -18,7 +18,8 @@ rule get_tx2id_tbls:
     params:
         script = os.path.join(config["scripts_dir"], "generate_tx2apaid_tbls.py"),
         species = config["species"],
-        output_prefix = os.path.join(config["out_dir"], "annotation", "qapa_annotation")
+        output_prefix = subpath(output.tx2apa, strip_suffix=".tx2apa.tsv")
+#        output_prefix = os.path.join(config["out_dir"], "annotation", "qapa_annotation")
 
     log:
         stdout = os.path.join(config["out_dir"], "logs", "differential_apa", "get_tx2id_tbls.stdout.log"),
@@ -39,7 +40,12 @@ rule get_tx2id_tbls:
         2> {log.stderr}
         """
 
+def salmon_dir_from_input(input):
+    # all have the same parent directories, just grab the first
+    sf = input.sfs[0]
+    return subpath(sf, ancestor=3)
 
+    
 rule tximport:
     '''
     '''
@@ -57,8 +63,11 @@ rule tximport:
 
     params:
         script = os.path.join(config["scripts_dir"], "qapa_tximport.R"),
-        salmon_dir = os.path.join(config["out_dir"], "salmon", "quant"),
-        output_prefix = os.path.join(config["out_dir"], "differential_apa", "all_samples"),
+        salmon_dir = lambda wildcards, input: salmon_dir_from_input(input), # ensures propagated via fs. Must have wildcards as first arg even if unused
+#        salmon_dir = subpath(input.sfs, ancestor=3),
+#        salmon_dir = os.path.join(config["out_dir"], "salmon", "quant"),
+        output_prefix = subpath(output.tx_counts, strip_suffix=".tx_counts.tsv"),
+#        output_prefix = os.path.join(config["out_dir"], "differential_apa", "all_samples"),
         cfa = config["counts_from_abundance"]
 
     log:
@@ -103,11 +112,14 @@ rule dexseq_apa:
         sample_tbl = config["sample_sheet"]
 
     output:
-        os.path.join(config["out_dir"], "differential_apa", "dexseq_apa.{contrast}.results.tsv")
+        results=os.path.join(config["out_dir"], "differential_apa", "dexseq_apa.{contrast}.results.tsv"),
+        counts=os.path.join(config["out_dir"], "differential_apa", "dexseq_apa.{contrast}.filtered_countData.tsv"),
+        rda=os.path.join(config["out_dir"], "differential_apa", "dexseq_apa.{contrast}.Rdata")
 
     params:
         script = os.path.join(config["scripts_dir"], "run_dexseq.R"),
-        output_prefix = os.path.join(config["out_dir"], "differential_apa", "dexseq_apa.{contrast}"),
+        output_prefix=subpath(output.results,strip_suffix=".results.tsv"),
+#        output_prefix = os.path.join(config["out_dir"], "differential_apa", "dexseq_apa.{contrast}"),
         min_mean_count = config["min_mean_count"],
         min_rel_usage = config["min_relative_usage"],
         contrast_name = "{contrast}",
@@ -120,7 +132,9 @@ rule dexseq_apa:
         stderr = os.path.join(config["out_dir"], "logs", "differential_apa", "dexseq_apa.{contrast}.stderr.log")
 
     threads:
-        config["dexseq_threads"]
+        1
+#        config["dexseq_threads"]
+
     
     container:
         "docker://sambrycesmith/qapa_snakemake_r_dexseq:334b834"
@@ -147,17 +161,17 @@ rule dexseq_apa:
 
 rule process_dexseq_tbl:
     input:
-        dexseq_tbl = rules.dexseq_apa.output,
+        dexseq_tbl = rules.dexseq_apa.output.results,
         tx2apa = rules.get_tx2id_tbls.output.tx2apa if config["tx2apa"] == "" else config["tx2apa"],
         qapa_quant = rules.qapa_quant_combined.output
 
     output:
-        os.path.join(config["out_dir"], "differential_apa", "dexseq_apa.{contrast}.results.processed.tsv")
-
+        tsv=os.path.join(config["out_dir"], "differential_apa", "dexseq_apa.{contrast}.results.processed.tsv")
 
     params:
         script = os.path.join(config["scripts_dir"], "process_dexseq_tbl.R"),
-        output_prefix = os.path.join(config["out_dir"], "differential_apa", "dexseq_apa.{contrast}.results")
+        output_prefix=subpath(output.tsv, strip_suffix=".processed.tsv")        
+#output_prefix = os.path.join(config["out_dir"], "differential_apa", "dexseq_apa.{contrast}.results")
 
     log:
         stdout = os.path.join(config["out_dir"], "logs", "differential_apa", "process_dexseq_tbl.{contrast}.stdout.log"),

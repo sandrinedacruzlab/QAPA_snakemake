@@ -40,7 +40,8 @@ rule qapa_quant_combined:
         stderr = os.path.join(config["out_dir"], "logs", "qapa_quant", "qapa_quant_combined.stderr.log"),
 
     container:
-        "docker://sambrycesmith/qapa_fork:408d4ae"
+        "docker://ghcr.io/sambryce-smith/qapa:latest"
+#        "docker://sambrycesmith/qapa_fork:408d4ae"
 
     shell:
         """

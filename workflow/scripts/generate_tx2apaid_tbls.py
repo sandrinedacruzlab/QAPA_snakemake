@@ -106,7 +106,7 @@ def main(pau_tsv_path,
 
     # eprint(bed)
 
-    bed = bed[["UTR3.Start", "UTR3.End", "Strand", "getfasta_name"]].rename(columns={"getfasta_name": "Transcript_ID"})
+    bed = bed[["UTR3.Start", "UTR3.End", "Strand", "getfasta_name", "strand"]].rename(columns={"getfasta_name": "Transcript_ID"})
 
     # eprint(bed)
 
@@ -146,11 +146,29 @@ def main(pau_tsv_path,
     eprint(f"Fraction of tx IDs generated from pau_results that are missing in quant.sf - {pau_frac_missing}")
     eprint(f"If not 0, consider whether you used inconsistent gene annotation (to make reference 3'UTR library) & identifier versions or provided the wrong species label")
 
-    if pau_frac_missing > 0.5:
-        raise Exception(f"At least 50 % of constructed transcript IDs do not match IDs in quant.sf")
-
-    # Output missing IDs to separate TSV files of Transcript_ID | APA_ID
     if len(pau_missing_ids) > 0:
+        eprint(f"n = {len(pau_missing_ids)} of constructed transcript IDs are unmatched to quant.sf - attempting to remove the 'getfasta coordinate suffix' and retrying...")
+        # try stripping '::chr7:127591212-127591705' from constructed name, keeping the strand suffix '(+/-)'
+        pau.loc[:, "Transcript_ID2"] = pau.Transcript_ID.str.split("::", expand=True)[0]
+        pau.loc[:, "Transcript_ID2"] = pau.Transcript_ID2 + pau.strand
+        pau_tx_ids2 = set(pau.Transcript_ID2)
+
+        pau_missing_ids2 = pau_tx_ids2 - quant_tx_ids
+        quant_missing_ids2 = quant_tx_ids - pau_tx_ids2
+        eprint(f"number of tx IDs from PAU results that are not represented in quant.sf - {len(pau_missing_ids2)}")
+        eprint(f"number of tx IDs from quant.sf that are not represented in PAU results - {len(quant_missing_ids2)}")
+        pau_frac_missing2 = len(pau_missing_ids2) / len(pau_tx_ids2)
+
+        eprint(f"Fraction of tx IDs generated from pau_results that are missing in quant.sf - {pau_frac_missing2}")
+
+        if pau_frac_missing2 > 0.5:
+            raise Exception(f"At least 50 % of constructed transcript IDs do not match IDs in quant.sf on 1st and 2nd pass - printing IDs from quant.sf and constructed from PAU df\n{quant.sort_values(by='Name')['Name'].head().tolist()}\n{pau['Transcript_ID2'].sort_values().head().tolist()}")
+
+        if len(pau_missing_ids2) < len(pau_missing_ids):
+            eprint(f"Number of missing IDs on second pass is smaller than 1st pass. Dropping 1st pass and reassigning 2nd pass as constructed IDs")
+            pau = pau.drop(columns='Transcript_ID').rename(columns={'Transcript_ID2': 'Transcript_ID'})
+
+        # Output missing IDs to separate TSV files of Transcript_ID | APA_ID
 
         pau_missing_df = pau.loc[pau["Transcript_ID"].isin(pau_missing_ids), ["Transcript_ID", "APA_ID"]]
         # eprint(pau_missing_df)
